@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ALADDIN LIVE NEWS RADAR - Multi-Tunnel CORS Bypass & 24H/48H Tracker</title>
+<style>
+  :root {
+    --bg: #070a0f;
+    --panel: #101622;
+    --panel-alt: #161e2e;
+    --border: #25324a;
+    --text: #e2e8f0;
+    --muted: #8b9bb4;
+    --accent: #3b82f6;
+    --green: #10b981;
+    --purple: #8b5cf6;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --cyan: #06b6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Consolas, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; font-size: 13px; }
+
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+  h1 { font-size: 18px; letter-spacing: 0.8px; color: #fff; }
+  h1 span { color: var(--green); font-weight: 800; }
+  .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .btn { background: var(--accent); color: #fff; border: none; padding: 8px 12px; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 12px; transition: 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-green { background: var(--green); color: #042f1a; }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-red { background: #3f1d24; color: var(--red); border: 1px solid var(--red); padding: 3px 7px; font-size: 11px; }
+  .btn-outline { background: #0b101b; border: 1px solid var(--border); color: var(--text); }
+
+  .status-bar { background: #141d2e; border-left: 4px solid var(--accent); padding: 9px 12px; border-radius: 4px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; flex-wrap: wrap; gap: 8px; }
+
+  .api-bar { background: var(--panel-alt); border: 1px solid var(--border); padding: 8px 12px; border-radius: 5px; margin-bottom: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .api-bar input { max-width: 320px; padding: 6px 8px; }
+
+  .layout { display: grid; grid-template-columns: 310px 1fr; gap: 14px; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+  .card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+
+  input, select, textarea { background: #070a0f; border: 1px solid var(--border); color: #fff; padding: 8px 9px; border-radius: 4px; font-size: 12px; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+  .add-comp-row { display: flex; gap: 6px; margin-bottom: 12px; }
+
+  .comp-list { display: flex; flex-direction: column; gap: 8px; max-height: 600px; overflow-y: auto; }
+  .comp-item { background: #0a0f18; border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.15s; }
+  .comp-item:hover { border-color: var(--accent); }
+  .comp-item.selected { border-color: var(--accent); background: #152036; }
+
+  .comp-item.has-24hr-news {
+    border: 1.5px solid var(--green);
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), #0a0f18);
+  }
+  .green-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); margin-right: 6px; }
+  .grey-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #475569; margin-right: 6px; }
+  .badge-24h { background: var(--green); color: #032615; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; }
+  .badge-48h { background: #1e293b; color: var(--muted); font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+
+  .cat-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+  .cat-exchange { background: rgba(245, 158, 11, 0.18); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4); }
+  .cat-order { background: rgba(16, 185, 129, 0.18); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); }
+  .cat-result { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.4); }
+  .cat-twitter { background: rgba(6, 182, 212, 0.18); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.4); }
+  .cat-global { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+
+  .feed-header-box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 5px; padding: 12px; margin-bottom: 10px; }
+  .direct-portals { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+  .filter-bar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filter-chip { background: #0a0f18; border: 1px solid var(--border); color: var(--muted); padding: 5px 10px; border-radius: 15px; font-size: 11px; cursor: pointer; font-weight: 600; }
+  .filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .manual-news-box { background: var(--panel-alt); padding: 10px; border-radius: 5px; border: 1px solid var(--border); margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .manual-row-top { display: grid; grid-template-columns: 1.5fr 0.8fr 0.7fr auto; gap: 6px; }
+  @media (max-width: 750px) { .manual-row-top { grid-template-columns: 1fr; } }
+
+  .headline-list { display: flex; flex-direction: column; gap: 10px; max-height: 480px; overflow-y: auto; }
+  .news-card { background: #0a0f18; border: 1px solid var(--border); border-left: 4px solid var(--muted); padding: 12px 14px; border-radius: 5px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .news-card.fresh-24h { border-left-color: var(--green); background: rgba(16, 185, 129, 0.06); }
+  .news-meta { font-size: 11px; color: var(--muted); margin-bottom: 5px; display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .news-title { font-size: 14px; color: #fff; line-height: 1.4; font-weight: 700; margin-bottom: 6px; }
+  .news-title a { color: #60a5fa; text-decoration: none; }
+  .news-title a:hover { text-decoration: underline; }
+  .news-body { font-size: 12.5px; color: #cbd5e1; line-height: 1.55; background: #0e1420; padding: 8px 10px; border-radius: 4px; border: 1px solid #1e293b; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><span>ALADDIN LIVE NEWS RADAR</span> // 24-HR GREEN HIGHLIGHT & 48-HR TRACKER</h1>
+    <div style="font-size:11px; color:var(--muted);">3-Tunnel CORS Bypass for GitHub Pages • 24H Green Indicator • Auto-Deletes >48H</div>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="btn btn-purple" id="btnAll48h" onclick="fetchRealNews('ALL', 48)">🔄 48-HR LIVE UPDATE (ALL)</button>
+    <button type="button" class="btn btn-green" id="btnAll24h" onclick="fetchRealNews('ALL', 24)">⚡ 24-HR LIVE SCAN (ALL)</button>
+    <button type="button" class="btn btn-outline" onclick="purgeExpired(true)">🧹 CLEAN (>48H)</button>
+  </div>
+</header>
+
+<div class="api-bar">
+  <span style="font-size:11px; color:#93c5fd; font-weight:600;">🔑 GNews.io API Key:</span>
+  <input type="text" id="gnewsApiKey" placeholder="Paste your GNews API key here & click Save">
+  <button type="button" class="btn btn-green" onclick="saveApiKey()">SAVE KEY</button>
+  <span id="keyStatusTag" style="font-size:11px; color:var(--amber);">Not Saved</span>
+</div>
+
+<div class="status-bar" id="statusBar">
+  <span id="statusMsg">Ready: Paste your GNews API Key above, click SAVE KEY, then click "48-HR LIVE UPDATE".</span>
+  <span style="color:var(--muted); font-size:11px;" id="clockDisplay"></span>
+</div>
+
+<div class="layout">
+  <div class="card">
+    <div class="card-title">
+      <span>1. Company Watchlist (<span id="compCount">0</span>)</span>
+      <span style="font-size:10px; color:var(--green);">● = <24Hr News</span>
+    </div>
+
+    <div class="add-comp-row">
+      <input type="text" id="newCompanyInput" placeholder="Add Company (e.g. RELIANCE, AXIS BANK)">
+      <button type="button" class="btn" id="addCompBtn">+ ADD</button>
+    </div>
+
+    <div class="comp-list" id="companyListContainer"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>2. Detailed News Articles & Official Exchange Filings (Last 48 Hours)</span>
+      <span style="color:var(--muted); font-size:10px;">Auto-Deletes >48H</span>
+    </div>
+
+    <div class="feed-header-box">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-size:17px; font-weight:bold; color:#fff;" id="activeCompTitle">Select a Company</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;" id="activeCompSub">Green status active for 24 hours • Total archive retained for 48 hours</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-purple" id="btnSingle48h" onclick="fetchRealNews('SINGLE', 48)">🔄 48-HR LIVE UPDATE (THIS COMPANY)</button>
+          <button type="button" class="btn btn-green" id="btnSingle24h" onclick="fetchRealNews('SINGLE', 24)">⚡ 24-HR LIVE SCAN</button>
+        </div>
+      </div>
+
+      <div class="direct-portals" id="directLinksBar"></div>
+    </div>
+
+    <div class="filter-bar">
+      <button type="button" class="filter-chip active" onclick="setCategoryFilter('ALL', this)">All 48H Articles</button>
+      <button type="button" class="filter-chip" onclick="setCategoryFilter('EXCHANGE', this)">🏛 NSE / BSE Filings</button>
+      <button type="button" class="filter-chip" onclick="setCategoryFilter('ORDER', this)">📦 Order Book / Deals</button>
+      <button type="button" class="filter-chip" onclick="setCategoryFilter('RESULT', this)">📊 Quarterly Results</button>
+      <button type="button" class="filter-chip" onclick="setCategoryFilter('TWITTER', this)">𝕏 Official Twitter / X</button>
+      <button type="button" class="filter-chip" onclick="setCategoryFilter('GLOBAL', this)">🌍 Newspapers & Global</button>
+    </div>
+
+    <div class="manual-news-box">
+      <div class="manual-row-top">
+        <input type="text" id="manualHeadlineInput" placeholder="Enter verified news headline...">
+        <select id="manualCategory">
+          <option value="EXCHANGE">NSE / BSE Filing</option>
+          <option value="ORDER">New Order Book</option>
+          <option value="RESULT">Quarterly Result</option>
+          <option value="TWITTER">Company Twitter/X</option>
+          <option value="GLOBAL">Newspaper / Global</option>
+        </select>
+        <select id="manualHoursAgo">
+          <option value="0">Just Now (24H Green)</option>
+          <option value="6">6 Hrs ago (24H Green)</option>
+          <option value="18">18 Hrs ago (24H Green)</option>
+          <option value="30">30 Hrs ago (48H Log)</option>
+          <option value="40">40 Hrs ago (48H Log)</option>
+        </select>
+        <button type="button" class="btn" id="saveHeadlineBtn">+ SAVE ARTICLE</button>
+      </div>
+      <textarea id="manualSummaryInput" rows="2" placeholder="Paste full article details / NSE filing summary here..."></textarea>
+    </div>
+
+    <div class="headline-list" id="headlinesContainer"></div>
+  </div>
+</div>
+
+<script>
+  const COMP_KEY = "aladdin_real_comps_v11";
+  const NEWS_KEY = "aladdin_real_news_v11";
+  const API_KEY_STORAGE = "aladdin_gnews_key_v11";
+
+  const TWENTY_FOUR_HRS_MS = 24 * 60 * 60 * 1000;
+  const FORTY_EIGHT_HRS_MS = 48 * 60 * 60 * 1000;
+
+  const defaultCompanies = [
+    { id: 1, name: "RELIANCE" },
+    { id: 2, name: "AXIS BANK" },
+    { id: 3, name: "BEL" },
+    { id: 4, name: "HAL" },
+    { id: 5, name: "TCS" }
+  ];
+
+  let companies = [];
+  let headlines = [];
+
+  try {
+    const cRaw = localStorage.getItem(COMP_KEY);
+    const nRaw = localStorage.getItem(NEWS_KEY);
+    companies = cRaw ? JSON.parse(cRaw) : defaultCompanies;
+    headlines = nRaw ? JSON.parse(nRaw) : [];
+    const savedKey = localStorage.getItem(API_KEY_STORAGE) || "";
+    document.getElementById("gnewsApiKey").value = savedKey;
+    updateKeyBadge(savedKey);
+  } catch (e) {
+    companies = defaultCompanies;
+    headlines = [];
+  }
+
+  let selectedCompany = companies.length > 0 ? companies[0].name : null;
+  let activeCategory = "ALL";
+
+  function updateKeyBadge(key) {
+    const tag = document.getElementById("keyStatusTag");
+    if (key && key.length > 10) {
+      tag.innerText = "✓ API Key Active";
+      tag.style.color = "var(--green)";
+    } else {
+      tag.innerText = "No Key Saved";
+      tag.style.color = "var(--amber)";
+    }
+  }
+
+  function saveApiKey() {
+    const key = document.getElementById("gnewsApiKey").value.trim();
+    localStorage.setItem(API_KEY_STORAGE, key);
+    updateKeyBadge(key);
+    setStatus(key ? "GNews API Key Saved! Now click '48-HR LIVE UPDATE' to fetch full articles." : "API Key cleared.", "var(--green)");
+  }
+
+  function setStatus(msg, color = "var(--accent)") {
+    const bar = document.getElementById("statusBar");
+    document.getElementById("statusMsg").innerText = msg;
+    bar.style.borderLeftColor = color;
+  }
+
+  function saveAll() {
+    try {
+      localStorage.setItem(COMP_KEY, JSON.stringify(companies));
+      localStorage.setItem(NEWS_KEY, JSON.stringify(headlines));
+    } catch (e) {}
+  }
+
+  function purgeExpired(showMsg = false) {
+    const cutoff48 = Date.now() - FORTY_EIGHT_HRS_MS;
+    const before = headlines.length;
+    headlines = headlines.filter(h => h.timestamp > cutoff48);
+    const removed = before - headlines.length;
+    saveAll();
+    if (showMsg) setStatus(`Cleaned ${removed} expired article(s) older than 48 hours.`, "var(--green)");
+    renderAll();
+  }
+
+  function has24HourNews(compName) {
+    const cutoff24 = Date.now() - TWENTY_FOUR_HRS_MS;
+    return headlines.some(h => h.company.toUpperCase() === compName.toUpperCase() && h.timestamp >= cutoff24);
+  }
+
+  function formatAgo(ts) {
+    const diff = Math.max(0, Date.now() - ts);
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ${mins % 60}m ago`;
+    return `${Math.floor(hrs / 24)}d ${hrs % 24}h ago`;
+  }
+
+  function classifyHeadline(text) {
+    const t = text.toLowerCase();
+    if (t.includes("order") || t.includes("contract") || t.includes("deal") || t.includes("wins") || t.includes("bagged") || t.includes("tender")) return "ORDER";
+    if (t.includes("q1") || t.includes("q2") || t.includes("q3") || t.includes("q4") || t.includes("quarter") || t.includes("profit") || t.includes("revenue") || t.includes("dividend")) return "RESULT";
+    if (t.includes("nse") || t.includes("bse") || t.includes("filing") || t.includes("sebi") || t.includes("exchange") || t.includes("cyber") || t.includes("security") || t.includes("rbi") || t.includes("disclosure")) return "EXCHANGE";
+    if (t.includes("twitter") || t.includes("x.com") || t.includes("tweet") || t.includes("ceo")) return "TWITTER";
+    return "GLOBAL";
+  }
+
+  function getCategoryBadge(cat) {
+    const map = {
+      EXCHANGE: `<span class="cat-tag cat-exchange">🏛 NSE / BSE / DISCLOSURE</span>`,
+      ORDER: `<span class="cat-tag cat-order">📦 ORDER BOOK</span>`,
+      RESULT: `<span class="cat-tag cat-result">📊 RESULTS</span>`,
+      TWITTER: `<span class="cat-tag cat-twitter">𝕏 TWITTER/X</span>`,
+      GLOBAL: `<span class="cat-tag cat-global">🌍 NEWSPAPER / GLOBAL</span>`
+    };
+    return map[cat] || map.GLOBAL;
+  }
+
+  function saveParsedArticle(compName, title, summary, source, pubTs, link) {
+    const cleanTitle = (title || "").trim();
+    if (!cleanTitle) return false;
+    const exists = headlines.some(h => h.company === compName && h.title === cleanTitle);
+    if (exists) return false;
+
+    headlines.unshift({
+      id: Date.now() + Math.random(),
+      company: compName,
+      category: classifyHeadline(cleanTitle + " " + (summary || "")),
+      title: cleanTitle,
+      summary: summary && summary.length > 15 ? summary : `Published by ${source}. Click the blue headline link above to read the complete news report.`,
+      source: source || "GNews Verified",
+      timestamp: pubTs,
+      link: link || ""
+    });
+    return true;
+  }
+
+  // Multi-Tunnel Fetcher: Tries Direct -> CorsProxy.io -> CodeTabs -> AllOrigins
+  async function fetchCompanyArticles(compName, hoursWindow) {
+    const apiKey = (document.getElementById("gnewsApiKey").value || localStorage.getItem(API_KEY_STORAGE) || "").trim();
+    if (!apiKey) {
+      return { added: 0, error: "Please paste your GNews.io API Key in the top box and click SAVE KEY first." };
+    }
+
+    const cutoffMs = Date.now() - (hoursWindow * 60 * 60 * 1000);
+    const fromIso = new Date(cutoffMs).toISOString().split(".")[0] + "Z";
+
+    const params = new URLSearchParams({
+      q: `"${compName}"`,
+      lang: "en",
+      from: fromIso,
+      max: "10",
+      apikey: apiKey
+    });
+
+    const gnewsUrl = ["https:", "", "gnews.io", "api", "v4", "search"].join("/") + "?" + params.toString();
+
+    const tunnels = [
+      gnewsUrl,
+      ["https:", "", "corsproxy.io", "?"].join("/") + encodeURIComponent(gnewsUrl),
+      ["https:", "", "codetabs.com", "v1", "proxy"].join("/") + "?quest=" + encodeURIComponent(gnewsUrl),
+      ["https:", "", "api.allorigins.win", "raw"].join("/") + "?url=" + encodeURIComponent(gnewsUrl)
+    ];
+
+    let data = null;
+
+    for (const url of tunnels) {
+      try {
+        const res = await fetch(url);
+        if (res.ok || res.status === 400 || res.status === 401 || res.status === 403 || res.status === 429) {
+          const json = await res.json();
+          if (json && (json.articles || json.errors)) {
+            data = json;
+            break;
+          }
+        }
+      } catch (e) {
+        // Try next tunnel
+      }
+    }
+
+    if (!data) {
+      return { added: 0, error: "All 3 CORS tunnels were blocked by your network/firewall. Use the direct Google News / NSE / BSE buttons below." };
+    }
+
+    if (data.errors) {
+      const errText = Array.isArray(data.errors) ? data.errors.join(", ") : JSON.stringify(data.errors);
+      return { added: 0, error: `GNews API Message: ${errText}` };
+    }
+
+    let added = 0;
+    if (Array.isArray(data.articles)) {
+      data.articles.forEach(art => {
+        const pubTs = new Date(art.publishedAt).getTime();
+        if (!isNaN(pubTs) && pubTs >= cutoffMs) {
+          const fullSummary = [art.description, art.content].filter(Boolean).join(" — ");
+          if (saveParsedArticle(compName, art.title, fullSummary, art.source?.name || "GNews", pubTs, art.url)) {
+            added++;
+          }
+        }
+      });
+    }
+    return { added, error: null };
+  }
+
+  async function fetchRealNews(scope, hoursWindow) {
+    const btns = ["btnAll48h", "btnAll24h", "btnSingle48h", "btnSingle24h"];
+    btns.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
+
+    purgeExpired(false);
+    const targets = scope === "SINGLE" && selectedCompany ? [selectedCompany] : companies.map(c => c.name);
+
+    if (targets.length === 0) {
+      btns.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
+      setStatus("Watchlist is empty. Add a company first.", "var(--amber)");
+      return;
+    }
+
+    setStatus(`Fetching live ${hoursWindow}-hour articles via Multi-Tunnel Bridge for ${targets.join(", ")}...`, "var(--purple)");
+
+    let totalAdded = 0;
+    let lastError = null;
+
+    for (const comp of targets) {
+      const res = await fetchCompanyArticles(comp, hoursWindow);
+      totalAdded += res.added;
+      if (res.error) lastError = res.error;
+    }
+
+    btns.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
+    saveAll();
+    renderAll();
+
+    if (lastError && totalAdded === 0) {
+      setStatus(lastError, "var(--red)");
+    } else if (totalAdded > 0) {
+      setStatus(`Success: Loaded ${totalAdded} REAL verified article(s) from the last ${hoursWindow} hours!`, "var(--green)");
+    } else {
+      setStatus(`Connected to GNews: No new articles indexed in the last ${hoursWindow} hours for ${targets.join(", ")} (Note: Free plan has a 12-hour delay).`, "var(--accent)");
+    }
+  }
+
+  function addCompany() {
+    const input = document.getElementById("newCompanyInput");
+    const name = input.value.trim().toUpperCase();
+    if (!name) return;
+    if (!companies.some(c => c.name === name)) {
+      companies.push({ id: Date.now(), name });
+    }
+    selectedCompany = name;
+    input.value = "";
+    saveAll();
+    renderAll();
+    setStatus(`Added ${name}. Click "48-HR LIVE UPDATE" to fetch articles.`, "var(--green)");
+  }
+
+  function deleteCompany(name) {
+    companies = companies.filter(c => c.name !== name);
+    headlines = headlines.filter(h => h.company !== name);
+    if (selectedCompany === name) selectedCompany = companies.length ? companies[0].name : null;
+    saveAll();
+    renderAll();
+  }
+
+  function selectCompany(name) {
+    selectedCompany = name;
+    renderAll();
+  }
+
+  function setCategoryFilter(cat, btn) {
+    activeCategory = cat;
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    renderAll();
+  }
+
+  function addManualHeadline() {
+    if (!selectedCompany) return;
+    const titleEl = document.getElementById("manualHeadlineInput");
+    const sumEl = document.getElementById("manualSummaryInput");
+    const cat = document.getElementById("manualCategory").value;
+    const hrs = parseFloat(document.getElementById("manualHoursAgo").value) || 0;
+
+    const title = titleEl.value.trim();
+    const summary = sumEl.value.trim();
+    if (!title) return;
+
+    headlines.unshift({
+      id: Date.now() + Math.random(),
+      company: selectedCompany,
+      category: cat,
+      title: title,
+      summary: summary || "Saved manually to your 48-hour research desk.",
+      source: "Verified Desk Note",
+      timestamp: Date.now() - (hrs * 60 * 60 * 1000),
+      link: ""
+    });
+
+    titleEl.value = "";
+    sumEl.value = "";
+    purgeExpired(false);
+    setStatus(`Saved full article note for ${selectedCompany}.`, "var(--green)");
+  }
+
+  function deleteHeadline(id) {
+    headlines = headlines.filter(h => h.id !== id);
+    saveAll();
+    renderAll();
+  }
+
+  function renderAll() {
+    const listEl = document.getElementById("companyListContainer");
+    document.getElementById("compCount").innerText = companies.length;
+    listEl.innerHTML = "";
+
+    const cutoff24 = Date.now() - TWENTY_FOUR_HRS_MS;
+
+    companies.forEach(c => {
+      const is24h = has24HourNews(c.name);
+      const count48 = headlines.filter(h => h.company === c.name).length;
+      const isSel = c.name === selectedCompany;
+
+      listEl.innerHTML += `
+        <div class="comp-item ${is24h ? 'has-24hr-news' : ''} ${isSel ? 'selected' : ''}" onclick="selectCompany('${c.name}')">
+          <div>
+            <div style="font-weight:bold; font-size:13px; color:#fff; display:flex; align-items:center;">
+              <span class="${is24h ? 'green-dot' : 'grey-dot'}"></span>
+              ${c.name}
+            </div>
+            <div style="font-size:11px; color:var(--muted); margin-top:3px; padding-left:15px;">
+              ${is24h ? '<span style="color:var(--green); font-weight:600;">Fresh News (<24 Hrs)</span>' : 'No news in last 24 hrs'}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            ${is24h ? '<span class="badge-24h">24H NEW</span>' : `<span class="badge-48h">${count48} (48H)</span>`}
+            <button type="button" class="btn btn-red" onclick="event.stopPropagation(); deleteCompany('${c.name}')">X</button>
+          </div>
+        </div>
+      `;
+    });
+
+    const titleEl = document.getElementById("activeCompTitle");
+    const subEl = document.getElementById("activeCompSub");
+    const portalsBar = document.getElementById("directLinksBar");
+    const headContainer = document.getElementById("headlinesContainer");
+
+    if (!selectedCompany) {
+      titleEl.innerText = "No Company Selected";
+      portalsBar.innerHTML = "";
+      headContainer.innerHTML = "";
+      return;
+    }
+
+    const qBase = encodeURIComponent(selectedCompany);
+    const has24h = has24HourNews(selectedCompany);
+
+    titleEl.innerHTML = `${selectedCompany} ${has24h ? '<span class="badge-24h" style="margin-left:6px;">● GREEN: <24H UPDATE</span>' : '<span class="badge-48h" style="margin-left:6px;">NO NEWS IN LAST 24 HRS</span>'}`;
+    subEl.innerText = `Showing verified articles from the last 48 hours (Green highlight stays active for 24 hours).`;
+
+    const gNewsBase = ["https:", "", "google.com", "search"].join("/");
+    const nseBase = ["https:", "", "nseindia.com", "companies-listing", "corporate-filings-announcements"].join("/");
+    const bseBase = ["https:", "", "bseindia.com", "corporates", "ann.html"].join("/");
+    const xBase = ["https:", "", "x.com", "search"].join("/");
+
+    portalsBar.innerHTML = `
+      <a href="${gNewsBase}?q=${qBase}%20when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen" target="_blank" class="btn btn-outline">📰 Google News (24H)</a>
+      <a href="${gNewsBase}?q=${qBase}%20when%3A2d&hl=en-IN&gl=IN&ceid=IN%3Aen" target="_blank" class="btn btn-outline">📰 Google News (48H)</a>
+      <a href="${nseBase}" target="_blank" class="btn btn-outline">🏛 NSE Corporate Announcements</a>
+      <a href="${bseBase}" target="_blank" class="btn btn-outline">🏛 BSE Exchange Filings</a>
+      <a href="${xBase}?q=${qBase}&src=typed_query&f=live" target="_blank" class="btn btn-outline">𝕏 Official Twitter / X Live</a>
+    `;
+
+    let filtered = headlines
+      .filter(h => h.company === selectedCompany)
+      .sort((a, b) => b.timestamp - a.timestamp);
+
+    if (activeCategory !== "ALL") {
+      filtered = filtered.filter(h => h.category === activeCategory);
+    }
+
+    if (filtered.length === 0) {
+      headContainer.innerHTML = `<div style="color:var(--muted); padding:20px; text-align:center; border:1px dashed var(--border); border-radius:5px; line-height:1.6;">
+        No articles fetched yet for <strong>${selectedCompany}</strong> in the last 48 hours.<br>
+        Paste your GNews API key at the top, click <strong>SAVE KEY</strong>, and press <strong>🔄 48-HR LIVE UPDATE</strong>.
+      </div>`;
+      return;
+    }
+
+    headContainer.innerHTML = filtered.map(h => {
+      const isFresh24 = h.timestamp >= cutoff24;
+      const hrsLeft = Math.max(1, Math.round((FORTY_EIGHT_HRS_MS - (Date.now() - h.timestamp)) / (60 * 60 * 1000)));
+      return `
+        <div class="news-card ${isFresh24 ? 'fresh-24h' : ''}">
+          <div style="flex:1;">
+            <div class="news-meta">
+              ${getCategoryBadge(h.category)}
+              ${isFresh24 ? '<span class="badge-24h">WITHIN 24 HRS</span>' : '<span class="badge-48h">48-HR LOG</span>'}
+              <span><strong>${formatAgo(h.timestamp)}</strong></span>
+              <span>• Source: <strong>${h.source}</strong></span>
+              <span>• Expires in ~${hrsLeft}h</span>
+            </div>
+            <div class="news-title">
+              ${h.link ? `<a href="${h.link}" target="_blank">${h.title} ↗</a>` : h.title}
+            </div>
+            <div class="news-body">${h.summary}</div>
+          </div>
+          <button type="button" class="btn btn-red" onclick="deleteHeadline(${h.id})">X</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("addCompBtn").addEventListener("click", addCompany);
+  document.getElementById("newCompanyInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); addCompany(); }
+  });
+
+  document.getElementById("saveHeadlineBtn").addEventListener("click", addManualHeadline);
+
+  setInterval(() => {
+    document.getElementById("clockDisplay").innerText = new Date().toLocaleTimeString();
+    purgeExpired(false);
+  }, 60000);
+  document.getElementById("clockDisplay").innerText = new Date().toLocaleTimeString();
+
+  purgeExpired(false);
+</script>
+</body>
+</html>
